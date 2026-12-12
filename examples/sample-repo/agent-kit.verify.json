@@ -1,0 +1,9 @@
+{
+  "max_agents_md_lines": 150,
+  "commands": [
+    {
+      "name": "sample-unit-tests",
+      "cmd": ["python3", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"]
+    }
+  ]
+}

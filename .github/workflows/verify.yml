@@ -19,5 +19,7 @@ jobs:
           python-version: "3.12"
       - name: Run deterministic verification gate
         run: python3 gates/verify.py
+      - name: Run 30-second sample demo
+        run: ./examples/run-demo.sh
       - name: Check shell script syntax
-        run: bash -n scripts/sync-adapters.sh .githooks/pre-push
+        run: bash -n scripts/sync-adapters.sh scripts/setup.sh examples/run-demo.sh .githooks/pre-push

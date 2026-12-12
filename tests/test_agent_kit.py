@@ -291,5 +291,53 @@ class RetroMineTests(unittest.TestCase):
             self.assertGreaterEqual(len(report["recommendations"]), 2)
 
 
+class SetupAndDemoTests(unittest.TestCase):
+    def test_setup_script_wires_repo_and_merges_claude_hook_idempotently(self) -> None:
+        setup = KIT_ROOT / "scripts" / "setup.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "demo-repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+
+            settings = base / "claude-settings.json"
+            settings.write_text(json.dumps({"theme": "dark"}) + "\n", encoding="utf-8")
+
+            cmd = [
+                str(setup),
+                "--target",
+                str(repo),
+                "--mode",
+                "symlink",
+                "--wire-claude-hook",
+                "--claude-settings",
+                str(settings),
+                "--yes",
+            ]
+            subprocess.run(cmd, check=True, capture_output=True, text=True)
+            # Second run must be idempotent and not duplicate the hook entry.
+            subprocess.run(cmd, check=True, capture_output=True, text=True)
+
+            self.assertTrue((repo / "AGENTS.md").is_file())
+            self.assertTrue((repo / ".githooks" / "pre-push").is_file())
+            self.assertTrue(settings.with_suffix(".json.bak").is_file())
+
+            merged = json.loads(settings.read_text(encoding="utf-8"))
+            self.assertEqual(merged["theme"], "dark")
+            pre_hooks = merged["hooks"]["PreToolUse"]
+            self.assertEqual(len(pre_hooks), 1)
+            self.assertIn("policy/pre_tool_hook.py --format claude", pre_hooks[0]["hooks"][0]["command"])
+
+    def test_run_demo_completes_cleanly(self) -> None:
+        proc = subprocess.run(
+            [str(KIT_ROOT / "examples" / "run-demo.sh")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("Demo complete!", proc.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

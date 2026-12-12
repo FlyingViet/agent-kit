@@ -4,6 +4,39 @@ A **harness-agnostic, zero-dependency engineering kit** for bringing determinist
 
 No custom desktop harness or daemon required. Everything runs with Python 3 stdlib + POSIX shell.
 
+## Start Here (First 5 Minutes — New to AI Coding Agents?)
+
+You don't need to know anything about hooks, prompts, or agent harnesses to get value immediately.
+
+### Plain-English Glossary
+- **`AGENTS.md`:** A short (`<150`-line) rulebook your AI coding tool reads automatically so it knows how to test, verify, and stay safe in your repo.
+- **`skills/` (`SKILL.md`):** Step-by-step recipes your AI pulls in only when needed (fixing bugs, reviewing diffs, profiling slow code).
+- **`agents/`:** Focused reviewer checklists (security, QA/release, performance, UI/UX).
+- **`gates/` (`make verify`):** Fast automated scripts that catch leaked secrets, failing tests, and vague PR checklists before code leaves your machine.
+- **`policy/policy.json`:** Hard safety guardrails (`allow` / `ask` / `deny`) blocking accidental `sudo`, `rm -rf` outside your repo, or unapproved force-pushes.
+
+### Step 1: See It Work in 30 Seconds
+```bash
+make demo
+```
+This runs on an isolated temporary copy of `examples/sample-repo/` and shows the verifier passing, the secret scanner catching a fake token, the `DONE WHEN` checker catching a vague PR, and the safety hook blocking `sudo rm -rf /`.
+
+### Step 2: Wire It Into Any Repo in One Command
+```bash
+./scripts/setup.sh --target /path/to/your-repo
+```
+Or run `./scripts/setup.sh` with no arguments for guided interactive setup (auto-detects Claude Code, Cursor, Copilot CLI, and Codex CLI, and optionally wires the Claude PreToolUse safety hook safely with a `.bak` backup).
+
+### Step 3: Copy-Paste Starter Prompts
+Once wired into your repo, open **Claude Code**, **Cursor**, **Copilot CLI**, or **Codex CLI** and type prompts like:
+- **Fix a bug cleanly:** `"Use task-router to diagnose and fix <bug description>, add a regression test, and run make verify."`
+- **Review your PR before pushing:** `"Run proof-based-review on my current branch diff. Only report blockers proven by running a test or repro command."`
+- **Speed up slow code:** `"Use profile-first-perf to capture a baseline on <command>, identify the top bottleneck, and verify before/after metrics."`
+- **Turn a rough week into permanent checks:** `"Run retro-to-gate using make retro and propose 1–2 fast checks for our highest-churn bug files."`
+- **Split a big refactor safely:** `"Use parallel-swarm to design disjoint file slices and lock shared interfaces before parallel edits."`
+
+---
+
 ## Architecture (Four Portable Layers)
 
 | Layer | Files | Purpose | Works In |
@@ -91,7 +124,11 @@ agent-kit/
 ├── agents/                          # Portable coding specialist checklists
 ├── templates/                       # Runbook, PR handoff & hook config templates
 ├── scripts/
+│   ├── setup.sh                     # Guided one-command installer (+ Claude hook merger)
 │   └── sync-adapters.sh             # Multi-harness adapter linker/installer
+├── examples/
+│   ├── run-demo.sh                  # 30-second isolated demo (make demo)
+│   └── sample-repo/                 # Minimal project showing verify, secret scan & DONE WHEN
 └── tests/
     └── test_agent_kit.py            # Automated test suite (stdlib unittest)
 ```

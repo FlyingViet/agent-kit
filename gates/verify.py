@@ -128,11 +128,13 @@ def check_secret_scan(root: Path) -> tuple[bool, str]:
 
 
 def check_shell_syntax(root: Path) -> tuple[bool, str]:
-    scripts = [
-        p
-        for p in [root / "scripts" / "sync-adapters.sh", root / ".githooks" / "pre-push"]
-        if p.is_file()
-    ]
+    candidates: list[Path] = []
+    if (root / "scripts").is_dir():
+        candidates.extend(sorted((root / "scripts").glob("*.sh")))
+    if (root / "examples").is_dir():
+        candidates.extend(sorted((root / "examples").glob("*.sh")))
+    candidates.append(root / ".githooks" / "pre-push")
+    scripts = [p for p in candidates if p.is_file()]
     if not scripts:
         return True, "No shell scripts to check"
     proc = subprocess.run(
