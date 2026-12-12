@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "defaultDecision": "allow",
+  "precedence": ["deny", "ask", "allow"],
+  "workspaceBoundary": {
+    "enabled": true,
+    "allowTempRoots": ["/tmp", "/private/tmp"],
+    "decisionOnEscapeDelete": "deny"
+  },
+  "rules": [
+    {
+      "id": "no-privilege-escalation",
+      "decision": "deny",
+      "reason": "Administrator or privilege-escalation commands must be run manually by a human.",
+      "tools": ["Bash", "shell", "run_command"],
+      "commandPatterns": [
+        "(^|[;&|]\\s*)sudo\\b",
+        "(^|[;&|]\\s*)su\\s+",
+        "(^|[;&|]\\s*)doas\\b"
+      ]
+    },
+    {
+      "id": "no-pipe-to-shell",
+      "decision": "deny",
+      "reason": "Piping remote downloads directly into a shell is blocked.",
+      "tools": ["Bash", "shell", "run_command"],
+      "commandPatterns": [
+        "\\b(curl|wget)\\b[^\\n|]*\\|\\s*(sh|bash|zsh|python3?)\\b"
+      ]
+    },
+    {
+      "id": "no-disk-or-root-wipe",
+      "decision": "deny",
+      "reason": "Destructive disk formatting or root/home filesystem deletion is blocked.",
+      "tools": ["Bash", "shell", "run_command"],
+      "commandPatterns": [
+        "\\b(mkfs(\\.[a-z0-9]+)?|diskutil\\s+erase(Disk|Volume)|dd\\s+[^\\n]*of=/dev/)\\b",
+        "\\brm\\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\\s+(/|/\\*|~|\\$HOME)(\\s|$)"
+      ]
+    },
+    {
+      "id": "no-credential-file-access",
+      "decision": "deny",
+      "reason": "Direct access to SSH private keys or system credential stores is blocked.",
+      "tools": ["*"],
+      "pathPatterns": [
+        "(^|/)\\.ssh/id_",
+        "(^|/)\\.aws/credentials$",
+        "(^|/)\\.netrc$"
+      ]
+    },
+    {
+      "id": "ask-force-push-or-hard-reset",
+      "decision": "ask",
+      "reason": "Rewriting shared git history or discarding uncommitted work requires explicit confirmation.",
+      "tools": ["Bash", "shell", "run_command"],
+      "commandPatterns": [
+        "\\bgit\\s+push\\b[^\\n]*(--force\\b|-f\\b|--force-with-lease\\b)",
+        "\\bgit\\s+reset\\s+--hard\\b"
+      ]
+    },
+    {
+      "id": "ask-production-mutations",
+      "decision": "ask",
+      "reason": "Production database, infrastructure, or billing mutations require explicit approval.",
+      "tools": ["*"],
+      "toolNamePatterns": [
+        "(?i)(prod|production).*(write|delete|drop|mutate|deploy|apply)",
+        "(?i)(stripe|billing|payment|invoice).*(create|charge|refund|cancel)"
+      ],
+      "commandPatterns": [
+        "\\bterraform\\s+(apply|destroy)\\b",
+        "\\bkubectl\\s+(delete|apply)\\b[^\\n]*prod"
+      ]
+    },
+    {
+      "id": "ask-outbound-messaging",
+      "decision": "ask",
+      "reason": "Sending messages, emails, or external posts to other people requires explicit per-send approval.",
+      "tools": ["*"],
+      "toolNamePatterns": [
+        "(?i)(send_message|mail_send|post_message|slack_post|send_email|publish_post|tweet)"
+      ],
+      "commandPatterns": [
+        "(^|[;&|]\\s*)(sendmail|msmtp|mail|mailx)\\b"
+      ]
+    },
+    {
+      "id": "allow-read-only-git-and-tests",
+      "decision": "allow",
+      "reason": "Standard read-only inspection and local verification commands are auto-allowed.",
+      "tools": ["Bash", "shell", "run_command"],
+      "commandPatterns": [
+        "^git\\s+(status|diff|log|show|branch|rev-parse)\\b",
+        "^(make\\s+(verify|test|scan)|pytest|python3\\s+-m\\s+unittest)\\b"
+      ]
+    }
+  ],
+  "projects": []
+}
